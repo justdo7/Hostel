@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"> 
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Our Hostel - Premium Interactive Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: linear-gradient(135deg, #F4F0E6 0%, #EBE6D8 100%); }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #EBE6D8; }
+        ::-webkit-scrollbar-thumb { background: rgba(99,102,241,0.2); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(99,102,241,0.4); }
+        .view-animate { animation: fadeIn 0.4s cubic-bezier(0.4,0,0.2,1) forwards; }
+        @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+        .glass-panel { background: rgba(255,255,255,0.55); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(161,152,130,0.2); }
+        .glass-card-hover { transition: all 0.3s cubic-bezier(0.4,0,0.2,1); cursor: pointer; }
+        .glass-card-hover:hover { transform: translateY(-4px); background: rgba(255,255,255,0.85); border-color: #6366f1; box-shadow: 0 12px 24px -10px rgba(99,102,241,0.15); }
+        #toast { transition: opacity 0.4s; }
+        .spinner { border: 3px solid #e5e7eb; border-top: 3px solid #6366f1; border-radius: 50%; width: 18px; height: 18px; animation: spin 0.7s linear infinite; display: inline-block; vertical-align: middle; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="text-stone-800 min-h-screen flex">
+
+<!-- TOAST NOTIFICATION -->
+<div id="toast" class="fixed bottom-6 right-6 z-[999] hidden">
+    <div id="toast-inner" class="px-5 py-3 rounded-2xl shadow-xl text-sm font-semibold flex items-center gap-3"></div>
+</div>
+
+<!-- LOADING OVERLAY -->
+<div id="loading-overlay" class="fixed inset-0 z-[998] bg-[#F4F0E6]/80 backdrop-blur-sm flex items-center justify-center">
+    <div class="glass-panel rounded-2xl p-8 flex flex-col items-center gap-4 shadow-xl">
+        <div class="spinner" style="width:36px;height:36px;border-width:4px;"></div>
+        <p class="text-sm font-bold text-stone-700">Loading data from database...</p>
+    </div>
+</div>
+
+<aside class="w-66 bg-[#E1DBD0] border-r border-stone-300/60 text-stone-600 flex flex-col justify-between shrink-0 sticky top-0 h-screen overflow-y-auto z-50">
+    <div>
+        <div class="p-6 flex items-center gap-3 border-b border-stone-300/40">
+            <div class="p-2.5 bg-gradient-to-br from-indigo-600 to-violet-600 rounded-xl text-white shadow-md shadow-indigo-600/10">
+                <i data-lucide="home" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <span class="text-lg font-extrabold text-stone-900 tracking-tight block">Our Hostel</span>
+                <span class="text-[10px] text-indigo-600 font-bold tracking-widest uppercase">Workspace</span>
+            </div>
+        </div>
+        <div class="px-4 py-6 space-y-7">
+            <div>
+                <button onclick="switchTab('dashboard')" id="btn-dashboard" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold transition-all duration-200 text-sm text-left shadow-md shadow-indigo-600/20">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+                </button>
+            </div>
+            <div>
+                <span class="px-4 text-[10px] font-bold tracking-wider text-stone-500 uppercase block mb-2.5">Management</span>
+                <nav class="space-y-1.5">
+                    <button onclick="switchTab('branches')" id="btn-branches" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl hover:bg-stone-200/60 hover:text-stone-900 transition-all duration-200 text-sm text-left text-stone-600 relative group">
+                        <span class="absolute left-0 w-1 h-0 bg-indigo-600 rounded-r transition-all duration-200 group-hover:h-5"></span>
+                        <i data-lucide="git-branch" class="w-4 h-4 transition-transform group-hover:scale-110"></i> Branches
+                    </button>
+                    <button onclick="switchTab('rooms')" id="btn-rooms" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl hover:bg-stone-200/60 hover:text-stone-900 transition-all duration-200 text-sm text-left text-stone-600 relative group">
+                        <span class="absolute left-0 w-1 h-0 bg-indigo-600 rounded-r transition-all duration-200 group-hover:h-5"></span>
+                        <i data-lucide="door-closed" class="w-4 h-4 transition-transform group-hover:scale-110"></i> Rooms
+                    </button>
+                    <button onclick="switchTab('beds')" id="btn-beds" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl hover:bg-stone-200/60 hover:text-stone-900 transition-all duration-200 text-sm text-left text-stone-600 relative group">
+                        <span class="absolute left-0 w-1 h-0 bg-indigo-600 rounded-r transition-all duration-200 group-hover:h-5"></span>
+                        <i data-lucide="bed" class="w-4 h-4 transition-transform group-hover:scale-110"></i> Beds (Bunks)
+                    </button>
+                    <button onclick="switchTab('expenses')" id="btn-expenses" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl hover:bg-stone-200/60 hover:text-stone-900 transition-all duration-200 text-sm text-left text-stone-600 relative group">
+                        <span class="absolute left-0 w-1 h-0 bg-indigo-600 rounded-r transition-all duration-200 group-hover:h-5"></span>
+                        <i data-lucide="receipt" class="w-4 h-4 transition-transform group-hover:scale-110"></i> Expenses
+                    </button>
+                    <button onclick="switchTab('payments')" id="btn-payments" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl hover:bg-stone-200/60 hover:text-stone-900 transition-all duration-200 text-sm text-left text-stone-600 relative group">
+                        <span class="absolute left-0 w-1 h-0 bg-indigo-600 rounded-r transition-all duration-200 group-hover:h-5"></span>
+                        <i data-lucide="user-plus" class="w-4 h-4 transition-transform group-hover:scale-110"></i> Members & Payments
+                    </button>
+                </nav>
+            </div>
+            <div>
+                <span class="px-4 text-[10px] font-bold tracking-wider text-stone-500 uppercase block mb-2.5">Reports</span>
+                <nav class="space-y-1.5">
+                    <button onclick="switchTab('masterReport')" id="btn-masterReport" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl hover:bg-stone-200/60 hover:text-stone-900 transition-all duration-200 text-sm text-left text-stone-600 relative group">
+                        <span class="absolute left-0 w-1 h-0 bg-indigo-600 rounded-r transition-all duration-200 group-hover:h-5"></span>
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4 transition-transform group-hover:scale-110"></i> Master Report
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </div>
+    <div class="p-4 m-4 bg-stone-100 border border-stone-300 rounded-2xl relative overflow-hidden shrink-0">
+        <div class="relative z-10">
+            <h4 class="text-xs font-bold text-stone-800 mb-0.5">Our Hostel App</h4>
+            <p class="text-[10px] text-stone-500">Live · Supabase Connected</p>
+        </div>
+    </div>
+</aside>
+
+<div class="flex-1 flex flex-col min-w-0">
+    <header class="h-20 bg-[#F4F0E6]/80 border-b border-stone-300/50 px-8 flex justify-between items-center top-0 backdrop-blur-md z-40 shrink-0 relative">
+        <div class="flex items-center gap-3 flex-1">
+            <i data-lucide="menu" class="w-5 h-5 text-stone-500 cursor-pointer hover:text-stone-800 transition"></i>
+            <div class="relative w-full max-w-md ml-2">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400">
+                    <i data-lucide="search" class="w-4 h-4"></i>
+                </span>
+                <input type="text" id="global-search-bar" oninput="handleGlobalSearch()" placeholder="Search members, rooms, or bed labels..." class="w-full pl-10 pr-4 py-2 bg-white border border-stone-300 rounded-xl text-xs text-stone-800 placeholder-stone-400 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/30 transition-all">
+                <div id="search-dropdown" class="hidden absolute left-0 right-0 mt-2 bg-white border border-stone-300 rounded-xl shadow-xl max-h-[400px] overflow-y-auto z-50 text-xs p-2 space-y-3"></div>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <div class="flex items-center gap-3 bg-white p-1.5 pr-4 rounded-xl border border-stone-300/50">
+                <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80&auto=format&fit=crop&q=60" alt="Admin" class="w-8 h-8 rounded-lg object-cover ring-2 ring-indigo-500/20">
+                <div class="hidden sm:block text-left">
+                    <p class="text-xs font-bold text-stone-800 leading-none">Sachin</p>
+                    <p class="text-[9px] text-indigo-600 font-bold uppercase tracking-wider mt-1">Super Admin</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 p-8 space-y-8 overflow-y-auto">
+
+        <!-- DASHBOARD -->
+        <section id="view-dashboard" class="space-y-8 view-animate">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+                <div onclick="switchTab('payments')" class="glass-panel p-4 rounded-2xl glass-card-hover flex items-center gap-3">
+                    <div class="p-2.5 bg-indigo-500/10 text-indigo-600 rounded-xl border border-indigo-500/20"><i data-lucide="users" class="w-4 h-4"></i></div>
+                    <div><span class="text-[11px] font-semibold text-stone-500 block">Total Members</span><span id="kpi-members" class="text-xl font-extrabold text-stone-900 block">0</span></div>
+                </div>
+                <div onclick="switchTab('rooms')" class="glass-panel p-4 rounded-2xl glass-card-hover flex items-center gap-3">
+                    <div class="p-2.5 bg-violet-500/10 text-violet-600 rounded-xl border border-violet-500/20"><i data-lucide="door-closed" class="w-4 h-4"></i></div>
+                    <div><span class="text-[11px] font-semibold text-stone-500 block">Total Rooms</span><span id="kpi-rooms" class="text-xl font-extrabold text-stone-900 block">0</span></div>
+                </div>
+                <div onclick="switchTab('beds')" class="glass-panel p-4 rounded-2xl glass-card-hover flex items-center gap-3">
+                    <div class="p-2.5 bg-blue-500/10 text-blue-600 rounded-xl border border-blue-500/20"><i data-lucide="bed" class="w-4 h-4"></i></div>
+                    <div><span class="text-[11px] font-semibold text-stone-500 block">Total Beds</span><span id="kpi-beds" class="text-xl font-extrabold text-stone-900 block">0</span></div>
+                </div>
+                <div onclick="filterBedsDashboard('occupied')" class="glass-panel p-4 rounded-2xl glass-card-hover flex items-center gap-3">
+                    <div class="p-2.5 bg-rose-500/10 text-rose-600 rounded-xl border border-rose-500/20"><i data-lucide="user-check" class="w-4 h-4"></i></div>
+                    <div>
+                        <span class="text-[11px] font-semibold text-stone-500 block">Occupied Beds</span>
+                        <span id="kpi-occupied" class="text-xl font-extrabold text-rose-600 block">0</span>
+                        <span id="kpi-occ-ratio" class="text-[9px] bg-rose-500/10 text-rose-800 border border-rose-500/20 font-bold px-1.5 py-0.5 rounded mt-0.5 inline-block">0%</span>
+                    </div>
+                </div>
+                <div onclick="filterBedsDashboard('vacant')" class="glass-panel p-4 rounded-2xl glass-card-hover flex items-center gap-3">
+                    <div class="p-2.5 bg-emerald-500/10 text-emerald-600 rounded-xl border border-emerald-500/20"><i data-lucide="bed" class="w-4 h-4"></i></div>
+                    <div><span class="text-[11px] font-semibold text-stone-500 block">Vacant Beds</span><span id="kpi-vacant-beds-counter" class="text-xl font-extrabold text-emerald-600 block">0</span></div>
+                </div>
+                <div onclick="filterMembersByDues()" class="glass-panel p-4 rounded-2xl glass-card-hover flex items-center gap-3">
+                    <div class="p-2.5 bg-amber-500/10 text-amber-600 rounded-xl border border-amber-500/20"><i data-lucide="wallet" class="w-4 h-4"></i></div>
+                    <div><span class="text-[11px] font-semibold text-stone-500 block">Pending Dues</span><span id="kpi-pending" class="text-xl font-extrabold text-amber-600 block">Rs. 0</span></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="glass-panel rounded-2xl p-6 shadow-sm lg:col-span-2 flex flex-col justify-between">
+                    <div class="flex justify-between items-center mb-6">
+                        <div>
+                            <h3 class="font-bold text-sm text-stone-900">Structural Occupancy Comparison</h3>
+                            <p class="text-[11px] text-stone-500">Real-time status tracking across structural nodes</p>
+                        </div>
+                        <div class="flex items-center gap-4 text-xs font-bold">
+                            <span class="flex items-center gap-1.5 text-rose-600"><span class="w-2.5 h-2.5 rounded bg-rose-500"></span> Occupied</span>
+                            <span class="flex items-center gap-1.5 text-emerald-600"><span class="w-2.5 h-2.5 rounded bg-emerald-500"></span> Vacant</span>
+                        </div>
+                    </div>
+                    <div class="h-64 relative w-full"><canvas id="barChartOccupancyOverview"></canvas></div>
+                </div>
+                <div class="glass-panel rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+                    <div class="flex justify-between items-center mb-4">
+                        <div>
+                            <h3 class="font-bold text-sm text-stone-900">Payment Summary</h3>
+                            <p class="text-[11px] text-stone-500">Total ledger ratio distribution</p>
+                        </div>
+                    </div>
+                    <div class="h-44 relative flex justify-center items-center"><canvas id="donutChartPayments"></canvas></div>
+                    <div id="chart-legend-box" class="space-y-2 text-xs mt-4"></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="glass-panel rounded-2xl p-6 shadow-sm flex flex-col">
+                    <div class="flex justify-between items-center mb-4 border-b border-stone-300/60 pb-3">
+                        <h3 id="snapshot-title" class="font-bold text-xs text-stone-800 uppercase tracking-wider flex items-center gap-2"><i data-lucide="pie-chart" class="w-4 h-4 text-indigo-600"></i> Room Layout Snapshot</h3>
+                        <button onclick="resetDashboardFilters()" class="text-[10px] text-indigo-600 font-bold hover:underline">Reset View</button>
+                    </div>
+                    <div id="dashboard-room-snapshot" class="space-y-4 flex-1 overflow-y-auto max-h-[260px] pr-1 text-xs"></div>
+                </div>
+                <div class="glass-panel rounded-2xl p-6 shadow-sm flex flex-col">
+                    <div class="flex justify-between items-center mb-4 border-b border-stone-300/60 pb-3">
+                        <h3 class="font-bold text-xs text-stone-800 uppercase tracking-wider flex items-center gap-2"><i data-lucide="bell-ring" class="w-4 h-4 text-rose-500"></i> Attention Required (Dues)</h3>
+                        <span id="dashboard-alert-count" class="bg-rose-500/10 border border-rose-500/20 text-rose-700 font-extrabold px-2 py-0.5 rounded text-[10px]">0</span>
+                    </div>
+                    <div id="dashboard-alerts-feed" class="space-y-3 flex-1 overflow-y-auto max-h-[260px] pr-1 text-xs"></div>
+                </div>
+                <div class="glass-panel rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-bold text-xs text-stone-800 uppercase tracking-wider flex items-center gap-2 mb-4 border-b border-stone-300/60 pb-3"><i data-lucide="zap" class="w-4 h-4 text-amber-500"></i> Quick Actions</h3>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button onclick="switchTab('payments')" class="p-3 bg-white border border-stone-300 rounded-xl hover:bg-indigo-50 hover:border-indigo-300 transition text-left group">
+                                <div class="p-2 bg-indigo-500/10 text-indigo-600 rounded-lg w-fit group-hover:bg-indigo-100"><i data-lucide="user-plus" class="w-4 h-4"></i></div>
+                                <p class="font-bold text-xs text-stone-800 mt-2">Add Member</p>
+                            </button>
+                            <button onclick="switchTab('payments')" class="p-3 bg-white border border-stone-300 rounded-xl hover:bg-violet-50 hover:border-violet-300 transition text-left group">
+                                <div class="p-2 bg-violet-500/10 text-violet-600 rounded-lg w-fit group-hover:bg-violet-100"><i data-lucide="credit-card" class="w-4 h-4"></i></div>
+                                <p class="font-bold text-xs text-stone-800 mt-2">Adjust Ledger</p>
+                            </button>
+                            <button onclick="switchTab('rooms')" class="p-3 bg-white border border-stone-300 rounded-xl hover:bg-stone-100 transition text-left group">
+                                <div class="p-2 bg-stone-100 text-stone-600 rounded-lg w-fit"><i data-lucide="plus-circle" class="w-4 h-4"></i></div>
+                                <p class="font-bold text-xs text-stone-800 mt-2">Create Room</p>
+                            </button>
+                            <button onclick="switchTab('masterReport')" class="p-3 bg-white border border-stone-300 rounded-xl hover:bg-stone-100 transition text-left group">
+                                <div class="p-2 bg-stone-100 text-stone-600 rounded-lg w-fit"><i data-lucide="download-cloud" class="w-4 h-4"></i></div>
+                                <p class="font-bold text-xs text-stone-800 mt-2">Export Sheet</p>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-panel rounded-2xl shadow-sm overflow-hidden border border-stone-300/60">
+                <div class="p-5 bg-white border-b border-stone-300/60 flex justify-between items-center">
+                    <h3 class="font-bold text-sm text-stone-900">Operational Branch Ledger & Capacity</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead>
+                            <tr class="bg-stone-100 text-stone-600 font-bold border-b border-stone-300 uppercase tracking-wider text-[10px]">
+                                <th class="p-4 pl-6">Branch Name</th>
+                                <th class="p-4">Active Rooms</th>
+                                <th class="p-4">Total Bed Capacity</th>
+                                <th class="p-4">Assigned Beds</th>
+                                <th class="p-4">Inhabitants</th>
+                                <th class="p-4 pr-6 text-right">Arrears Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dashboard-branch-tbody" class="divide-y divide-stone-200 font-medium text-stone-700"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- BRANCHES -->
+        <section id="view-branches" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6 view-animate">
+            <div class="glass-panel rounded-2xl p-6 shadow-sm h-fit">
+                <h3 class="font-bold text-sm text-stone-900 mb-1">Add Hostel Branch</h3>
+                <form onsubmit="handleAddBranch(event)" class="space-y-4 mt-4">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-stone-600 mb-1.5">Branch Name</label>
+                        <input type="text" id="input-branch-name" required placeholder="Pokhara Lakeside Hub" class="w-full bg-white border border-stone-300 rounded-xl px-3.5 py-2.5 text-xs text-stone-800 focus:outline-none focus:border-indigo-500 transition">
+                    </div>
+                    <button type="submit" class="w-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold py-2.5 rounded-xl text-xs transition">Save Branch</button>
+                </form>
+            </div>
+            <div class="lg:col-span-2 glass-panel rounded-2xl p-6 shadow-sm">
+                <h3 class="font-bold text-sm text-stone-900 mb-4">Established Branches</h3>
+                <div id="branch-display-list" class="space-y-3.5 text-xs"></div>
+            </div>
+        </section>
+
+        <!-- ROOMS -->
+        <section id="view-rooms" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6 view-animate">
+            <div class="glass-panel rounded-2xl p-6 shadow-sm h-fit">
+                <h3 class="font-bold text-sm text-stone-900 mb-1">Add Room to Branch</h3>
+                <form onsubmit="handleAddRoom(event)" class="space-y-4 mt-4">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-stone-600 mb-1.5">Select Target Branch</label>
+                        <select id="select-room-branch" required class="w-full bg-white border border-stone-300 rounded-xl px-3.5 py-2.5 text-xs text-stone-800 focus:outline-none focus:border-indigo-500 transition"></select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-stone-600 mb-1.5">Room Number / Title</label>
+                        <input type="text" id="input-room-number" required placeholder="Room 305" class="w-full bg-white border border-stone-300 rounded-xl px-3.5 py-2.5 text-xs text-stone-800 focus:outline-none focus:border-indigo-500 transition">
+                    </div>
+                    <button type="submit" class="w-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-semibold py-2.5 rounded-xl text-xs transition">Save Room</button>
+                </form>
+            </div>
+            <div class="lg:col-span-2 glass-panel rounded-2xl p-6 shadow-sm">
+                <h3 class="font-bold text-sm text-stone-900 mb-4">Configured Rooms</h3>
+                <div id="room-display-list" class="space-y-3.5 text-xs"></div>
+            </div>
+        </section>
+
+        <!-- BEDS -->
+        <section id="view-beds" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6 view-animate">
+            <div class="glass-panel rounded-2xl p-6 shadow-sm h-fit">
+                <h3 class="font-bold text-sm text-stone-900 mb-1">Add Bed Configuration</h3>
+                <form onsubmit="handleAddBed(event)" class="space-y-4 mt-4">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-stone-600 mb-1.5">Select Target Room</label>
+                        <select id="select-bed-room" required class="w-full bg-white border border-stone-300 rounded-xl px-3.5 py-2.5 text-xs text-stone-800 focus:outline-none focus:border-indigo-500 transition"></select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-stone-600 mb-1.5">Bunk Type</label>
+                            <select id="select-bed-type" class="w-full bg-white border border-stone-300 rounded-xl px-2.5 py-2.5 text-xs text-stone-800 focus:outline-none focus:border-indigo-500 transition">
+                                <option value="Lower Bunk">Lower Bunk</option>
+                                <option value="Upper Bunk">Upper Bunk</option>
+                                <option value="Single Bed">Single Bed</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-stone-600 mb-1.5">Bed Label</label>
+                            <input type="text" id="input-bed-label" required placeholder="Bed C" class="w-full bg-white border border-stone-300 rounded-xl px-3.5 py-2.5 text-xs text-stone-800 focus:outline-none focus:border-indigo-500 transition">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold py-2.5 rounded-xl text-xs transition">Insert Bed</button>
+                </form>
+            </div>
+            <div class="lg:col-span-2 glass-panel rounded-2xl p-6 shadow-sm">
+                <h3 id="bed-grid-header-title" class="font-bold text-sm text-stone-900 mb-4">Total Bed Layout Grid</h3>
+                <div id="bed-display-list" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs"></div>
+            </div>
+        </section>
+
+        <!-- EXPENSES -->
+        <section id="view-expenses" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6 view-animate">
+            <div class="glass-panel rounded-2xl p-6 shadow-sm h-fit">
+                <h3 class="font-bold text-sm text-stone-900 mb-1">Log Expense</h3>
+                <form onsubmit="handleANewExpense(event)" class="space-y-4 mt-4">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-stone-600 mb-1.5">Expense Description</label>
+                        <input type="text" id="input-expense-name" required placeholder="Internet Bill" class="w-full bg-white border border-stone-300 rounded-xl px-3.5 py-2.5 text-xs text-stone-800 focus:outline-none focus:border-indigo-500 transition">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-stone-600 mb-1.5">Cost amount (Rs.)</label>
+                        <input type="number" id="input-expense-cost" required min="0" placeholder="3500" class="w-full bg-white border border-stone-300 rounded-xl px-3.5 py-2.5 text-xs text-stone-800 focus:outline-none focus:border-indigo-500 transition">
+                    </div>
+                    <button type="submit" class="w-full bg-gradient-to-r from-rose-600 to-pink-600 text-white font-semibold py-2.5 rounded-xl text-xs transition">Record Expense</button>
+                </form>
+            </div>
+            <div class="lg:col-span-2 glass-panel rounded-2xl p-6 shadow-sm">
+                <div class="flex justify-between items-center mb-4 border-b border-stone-300/60 pb-3">
+                    <h3 class="font-bold text-sm text-stone-900">Expenses Ledger</h3>
+                    <span class="text-xs font-semibold text-stone-600">Total Outflow: <span id="expense-total-counter" class="text-rose-600 font-extrabold text-sm ml-1">Rs. 0</span></span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead>
+                            <tr class="bg-stone-100 text-stone-600 font-bold border-b border-stone-300 uppercase tracking-wider text-[10px]">
+                                <th class="p-3.5 pl-4">Expense Description</th>
+                                <th class="p-3.5">Cost Value</th>
+                                <th class="p-3.5 pr-4 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expense-display-tbody" class="divide-y divide-stone-200 text-stone-700 font-medium"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- MEMBERS & PAYMENTS -->
+        <section id="view-payments" class="hidden space-y-6 view-animate">
+            <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                <div class="glass-panel rounded-2xl p-6 shadow-sm h-fit space-y-4">
+                    <h3 class="font-bold text-sm text-indigo-600 flex items-center gap-2"><i data-lucide="user-plus" class="w-4 h-4"></i> Step 1: Profile</h3>
+                    <form onsubmit="handleSaveMemberProfile(event)" class="space-y-3.5">
+                        <input type="hidden" id="reg-member-id-hidden">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-stone-600 mb-1">Full Name</label>
+                            <input type="text" id="reg-name" required placeholder="Rajesh Shrestha" class="w-full bg-white border border-stone-300 rounded-xl px-3.5 py-2 text-xs text-stone-800 focus:outline-none focus:border-indigo-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-stone-600 mb-1">Phone Number</label>
+                            <input type="tel" id="reg-phone" required placeholder="9851012345" class="w-full bg-white border border-stone-300 rounded-xl px-3.5 py-2 text-xs text-stone-800 focus:outline-none focus:border-indigo-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-stone-600 mb-1">Address</label>
+                            <input type="text" id="reg-address" required placeholder="Pokhara" class="w-full bg-white border border-stone-300 rounded-xl px-3.5 py-2 text-xs text-stone-800 focus:outline-none focus:border-indigo-500 transition">
+                        </div>
+                        <button type="submit" class="w-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold py-2.5 rounded-xl text-xs transition">Save Profile</button>
+                    </form>
+                </div>
+                <div class="glass-panel rounded-2xl p-6 shadow-sm h-fit space-y-4">
+                    <h3 class="font-bold text-sm text-emerald-700 flex items-center gap-2"><i data-lucide="credit-card" class="w-4 h-4"></i> Step 2: Assign & Pay</h3>
+                    <form onsubmit="handleAssignBilling(event)" class="space-y-3.5">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-stone-600 mb-1">Select Resident</label>
+                            <select id="bill-member-select" onchange="handleBillingSelectorChanged(this.value)" required class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2 text-xs text-stone-800 focus:outline-none transition"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-stone-600 mb-1">Assign Bed Location</label>
+                            <select id="bill-bed-select" required class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2 text-xs text-stone-800 focus:outline-none transition"></select>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase text-stone-600 mb-1">Total Fee (Rs.)</label>
+                                <input type="number" id="bill-total" required placeholder="12000" class="w-full bg-white border border-stone-300 rounded-xl px-3.5 py-2 text-xs text-stone-800 focus:outline-none transition">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase text-stone-600 mb-1">Amount Paid (Rs.)</label>
+                                <input type="number" id="bill-paid" required placeholder="10000" class="w-full bg-white border border-stone-300 rounded-xl px-3.5 py-2 text-xs text-stone-800 focus:outline-none transition">
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-semibold py-2.5 rounded-xl text-xs transition">Update Ledger</button>
+                    </form>
+                </div>
+                <div class="xl:col-span-3 glass-panel rounded-2xl shadow-sm overflow-hidden border border-stone-300/60">
+                    <div class="p-5 bg-white border-b border-stone-300/60 flex justify-between items-center">
+                        <h3 id="directory-header-title" class="font-bold text-sm text-stone-900">Master Financial & Resident Directory</h3>
+                        <button onclick="resetDirectoryFilter()" class="text-xs text-indigo-600 hover:underline font-bold">Show All Profiles</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead>
+                                <tr class="bg-stone-100 text-stone-600 font-bold border-b border-stone-300 uppercase tracking-wider text-[10px]">
+                                    <th class="p-4 pl-6">Resident Info</th>
+                                    <th class="p-4">Assigned Slot</th>
+                                    <th class="p-4">Financial Status</th>
+                                    <th class="p-4 pr-6 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="payments-master-tbody" class="divide-y divide-stone-200 text-stone-700 font-medium"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MASTER REPORT -->
+        <section id="view-masterReport" class="hidden glass-panel rounded-2xl p-6 shadow-sm space-y-5 view-animate">
+            <h3 class="font-bold text-base text-stone-900">Master Consolidated Report</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead>
+                        <tr class="bg-stone-100 text-stone-600 font-bold border-b border-stone-300 uppercase tracking-wider text-[10px]">
+                            <th class="p-4 pl-4">Resident Profile Info</th>
+                            <th class="p-4">Occupancy Assignment</th>
+                            <th class="p-4 pr-4 text-right">Balance Sheet</th>
+                        </tr>
+                    </thead>
+                    <tbody id="report-master-tbody" class="divide-y divide-stone-200 text-stone-700 font-medium"></tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<script>
+    // ==========================================
+    //  SUPABASE CONFIG
+    // ==========================================
+    const SUPABASE_URL = 'https://osuwcwqmpcdjwbpclbxd.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9zdXdjd3FtcGNkandicGNsYnhkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA1MTQ0NjIsImV4cCI6MjA5NjA5MDQ2Mn0.eL2i2Povg5QrQhvkn-6eZ0P7DFO8WZZj9KUkYUCUv80';
+
+    const headers = {
+        'Content-Type': 'application/json',
+        'apikey': SUPABASE_KEY,
+        'Authorization': `Bearer ${SUPABASE_KEY}`,
+        'Prefer': 'return=representation'
+    };
+
+    async function sbGet(table, params = '') {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${params}`, { headers });
+        if (!res.ok) throw new Error(await res.text());
+        return res.json();
+    }
+    async function sbPost(table, body) {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}`, { method: 'POST', headers, body: JSON.stringify(body) });
+        if (!res.ok) throw new Error(await res.text());
+        return res.json();
+    }
+    async function sbPatch(table, id, body) {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?id=eq.${id}`, { method: 'PATCH', headers, body: JSON.stringify(body) });
+        if (!res.ok) throw new Error(await res.text());
+        return res.json();
+    }
+    async function sbDelete(table, id) {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?id=eq.${id}`, { method: 'DELETE', headers });
+        if (!res.ok) throw new Error(await res.text());
+    }
+
+    // ==========================================
+    //  IN-MEMORY STATE (synced from DB)
+    // ==========================================
+    let branches = [], rooms = [], beds = [], members = [], expenses = [];
+    let charts = {};
+    let activeBedFilter = 'all';
+    let activeMemberFilter = 'all';
+
+    // ==========================================
+    //  TOAST
+    // ==========================================
+    function showToast(msg, type = 'success') {
+        const toast = document.getElementById('toast');
+        const inner = document.getElementById('toast-inner');
+        inner.className = `px-5 py-3 rounded-2xl shadow-xl text-sm font-semibold flex items-center gap-3 ${type === 'success' ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}`;
+        inner.innerHTML = `<span>${type === 'success' ? '✓' : '✗'}</span> ${msg}`;
+        toast.classList.remove('hidden');
+        toast.style.opacity = '1';
+        setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.classList.add('hidden'), 400); }, 2800);
+    }
+
+    // ==========================================
+    //  LOAD ALL DATA FROM SUPABASE
+    // ==========================================
+    async function loadAllData() {
+        document.getElementById('loading-overlay').style.display = 'flex';
+        try {
+            [branches, rooms, beds, members, expenses] = await Promise.all([
+                sbGet('branches', 'select=*&order=name'),
+                sbGet('rooms', 'select=*&order=room_number'),
+                sbGet('beds', 'select=*&order=label'),
+                sbGet('members', 'select=*&order=name'),
+                sbGet('expenses', 'select=*&order=name')
+            ]);
+            // Normalize field names from snake_case to camelCase for compatibility
+            rooms = rooms.map(r => ({ ...r, branchId: r.branch_id, roomNumber: r.room_number }));
+            beds = beds.map(b => ({ ...b, roomId: b.room_id, memberId: b.member_id }));
+            members = members.map(m => ({ ...m, totalFee: m.total_fee, paidFee: m.paid_fee }));
+        } catch(e) {
+            showToast('Failed to load data: ' + e.message, 'error');
+        }
+        document.getElementById('loading-overlay').style.display = 'none';
+        renderAllViews();
+        if (charts.bar) updateOccupancyChartData();
+        if (charts.donut) updateDonutChartData();
+    }
+
+    // ==========================================
+    //  TAB SWITCHING
+    // ==========================================
+    function switchTab(tabId) {
+        const views = ['dashboard','branches','rooms','beds','expenses','payments','masterReport'];
+        views.forEach(v => {
+            const el = document.getElementById(`view-${v}`);
+            const btn = document.getElementById(`btn-${v}`);
+            if (el) el.classList.add('hidden');
+            if (btn) btn.className = "w-full flex items-center gap-3 px-4 py-2.5 rounded-xl hover:bg-stone-200/60 hover:text-stone-900 transition-all duration-200 text-sm text-left text-stone-600 relative group";
+        });
+        const activeView = document.getElementById(`view-${tabId}`);
+        const activeBtn = document.getElementById(`btn-${tabId}`);
+        if (activeView) activeView.classList.remove('hidden');
+        if (activeBtn) activeBtn.className = "w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold transition-all duration-200 text-sm text-left shadow-md shadow-indigo-600/10 relative";
+        renderAllViews();
+    }
+
+    // ==========================================
+    //  GLOBAL SEARCH
+    // ==========================================
+    function handleGlobalSearch() {
+        let q = document.getElementById('global-search-bar').value.trim().toLowerCase();
+        let dropdown = document.getElementById('search-dropdown');
+        if (!q) { dropdown.classList.add('hidden'); dropdown.innerHTML = ""; return; }
+        let matchedMembers = members.filter(m => m.name.toLowerCase().includes(q) || m.phone.includes(q));
+        let matchedRooms = rooms.filter(r => r.roomNumber.toLowerCase().includes(q));
+        let matchedBeds = beds.filter(b => b.label.toLowerCase().includes(q) || b.type.toLowerCase().includes(q));
+        if (matchedMembers.length === 0 && matchedRooms.length === 0 && matchedBeds.length === 0) {
+            dropdown.innerHTML = `<div class="p-3 text-stone-400 text-center italic">No matching records found.</div>`;
+            dropdown.classList.remove('hidden'); return;
+        }
+        let htmlOutput = "";
+        if (matchedMembers.length > 0) {
+            htmlOutput += `<div class="border-b border-stone-100 pb-1.5"><span class="text-[10px] font-bold text-indigo-600 uppercase tracking-wider block mb-1 px-1">Residents/Members</span>`;
+            matchedMembers.forEach(m => {
+                htmlOutput += `<div onclick="goToDirectoryAndHighlight('${m.id}')" class="p-2 hover:bg-stone-50 rounded-lg cursor-pointer flex justify-between items-center transition"><div><p class="font-bold text-stone-900">${m.name}</p><p class="text-[10px] text-stone-500">Ph: ${m.phone}</p></div><span class="text-[10px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded font-medium">View Ledger</span></div>`;
+            });
+            htmlOutput += `</div>`;
+        }
+        if (matchedRooms.length > 0) {
+            htmlOutput += `<div class="border-b border-stone-100 pb-1.5"><span class="text-[10px] font-bold text-violet-600 uppercase tracking-wider block mb-1 px-1">Rooms Layout</span>`;
+            matchedRooms.forEach(r => {
+                let b = branches.find(br => br.id === r.branchId);
+                htmlOutput += `<div onclick="switchTab('rooms')" class="p-2 hover:bg-stone-50 rounded-lg cursor-pointer flex justify-between items-center transition"><div><p class="font-bold text-stone-900">${r.roomNumber}</p><p class="text-[10px] text-stone-500">Branch: ${b ? b.name : 'Unlinked'}</p></div><span class="text-[10px] bg-violet-50 text-violet-700 px-2 py-0.5 rounded font-medium">View Node</span></div>`;
+            });
+            htmlOutput += `</div>`;
+        }
+        if (matchedBeds.length > 0) {
+            htmlOutput += `<div><span class="text-[10px] font-bold text-blue-600 uppercase tracking-wider block mb-1 px-1">Beds Structure</span>`;
+            matchedBeds.forEach(b => {
+                let r = rooms.find(rm => rm.id === b.roomId);
+                htmlOutput += `<div onclick="switchTab('beds')" class="p-2 hover:bg-stone-50 rounded-lg cursor-pointer flex justify-between items-center transition"><div><p class="font-bold text-stone-900">${b.label} <span class="font-normal text-stone-500">(${b.type})</span></p><p class="text-[10px] text-stone-500">Location: ${r ? r.roomNumber : 'Unknown'}</p></div><span class="text-[10px] ${b.memberId ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'} px-2 py-0.5 rounded font-medium">${b.memberId ? 'Occupied' : 'Vacant'}</span></div>`;
+            });
+            htmlOutput += `</div>`;
+        }
+        dropdown.innerHTML = htmlOutput;
+        dropdown.classList.remove('hidden');
+    }
+
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('#global-search-bar') && !e.target.closest('#search-dropdown')) {
+            document.getElementById('search-dropdown').classList.add('hidden');
+        }
+    });
+
+    function goToDirectoryAndHighlight(memberId) {
+        switchTab('payments');
+        document.getElementById('global-search-bar').value = "";
+        document.getElementById('search-dropdown').classList.add('hidden');
+        let rows = document.getElementById('payments-master-tbody').rows;
+        let m = members.find(mem => mem.id === memberId);
+        if (m) {
+            for(let i=0; i<rows.length; i++) {
+                let text = rows[i].cells[0].innerText.toLowerCase();
+                rows[i].style.display = text.includes(m.name.toLowerCase()) ? "" : "none";
+            }
+        }
+    }
+
+    // ==========================================
+    //  FILTER HELPERS
+    // ==========================================
+    function filterBedsDashboard(status) {
+        activeBedFilter = status;
+        switchTab('beds');
+        let header = document.getElementById('bed-grid-header-title');
+        if(status === 'occupied') header.innerHTML = `Total Bed Layout Grid &rarr; <span class="text-rose-600 font-extrabold underline">Filtered: Occupied</span>`;
+        else header.innerHTML = `Total Bed Layout Grid &rarr; <span class="text-emerald-600 font-extrabold underline">Filtered: Vacant</span>`;
+    }
+    function filterMembersByDues() {
+        activeMemberFilter = 'dues';
+        switchTab('payments');
+        document.getElementById('directory-header-title').innerHTML = `Master Financial Directory &rarr; <span class="text-amber-600 font-black underline">Showing Only Unsettled Arrears</span>`;
+    }
+    function resetDashboardFilters() {
+        activeBedFilter = 'all'; activeMemberFilter = 'all';
+        renderAllViews();
+        document.getElementById('snapshot-title').innerHTML = `<i data-lucide="pie-chart" class="w-4 h-4 text-indigo-600"></i> Room Layout Snapshot`;
+        lucide.createIcons();
+    }
+    function resetDirectoryFilter() {
+        activeMemberFilter = 'all';
+        document.getElementById('directory-header-title').innerText = `Master Financial & Resident Directory`;
+        renderMembersAndPaymentsTab();
+    }
+
+    // ==========================================
+    //  RENDER ALL VIEWS
+    // ==========================================
+    function renderAllViews() {
+        renderDashboardKPIs();
+        renderDashboardTables();
+        renderBranchesTab();
+        renderRoomsTab();
+        renderBedsTab();
+        renderExpensesTab();
+        renderMembersAndPaymentsTab();
+        renderUnifiedMasterReport();
+        if (charts.bar) updateOccupancyChartData();
+        if (charts.donut) updateDonutChartData();
+        lucide.createIcons();
+    }
+
+    function renderDashboardKPIs() {
+        document.getElementById('kpi-members').innerText = members.length;
+        document.getElementById('kpi-rooms').innerText = rooms.length;
+        document.getElementById('kpi-beds').innerText = beds.length;
+        let occupied = beds.filter(b => b.memberId !== null).length;
+        let vacant = beds.length - occupied;
+        document.getElementById('kpi-occupied').innerText = occupied;
+        document.getElementById('kpi-vacant-beds-counter').innerText = vacant;
+        document.getElementById('kpi-occ-ratio').innerText = beds.length ? `${Math.round((occupied/beds.length)*100)}%` : '0%';
+        let pending = members.reduce((acc, curr) => acc + (curr.totalFee - curr.paidFee), 0);
+        document.getElementById('kpi-pending').innerText = `Rs. ${pending.toLocaleString()}`;
+    }
+
+    function renderDashboardTables() {
+        let snapshotContainer = document.getElementById('dashboard-room-snapshot');
+        snapshotContainer.innerHTML = "";
+        rooms.forEach(r => {
+            let rBeds = beds.filter(b => b.roomId === r.id);
+            let occupied = rBeds.filter(b => b.memberId !== null).length;
+            let pct = rBeds.length ? Math.round((occupied/rBeds.length)*100) : 0;
+            snapshotContainer.innerHTML += `
+                <div class="space-y-1.5 p-2 bg-white/40 border border-stone-300 rounded-xl">
+                    <div class="flex justify-between font-semibold text-stone-700">
+                        <span>${r.roomNumber}</span>
+                        <span class="text-rose-600">${occupied}/${rBeds.length} Filled</span>
+                    </div>
+                    <div class="w-full bg-stone-200 h-2 rounded-full overflow-hidden border border-stone-300/40">
+                        <div class="h-full rounded-full bg-gradient-to-r from-rose-400 to-pink-500" style="width: ${pct}%"></div>
+                    </div>
+                </div>`;
+        });
+
+        let alertsFeed = document.getElementById('dashboard-alerts-feed');
+        alertsFeed.innerHTML = "";
+        let alertCount = 0;
+        members.forEach(m => {
+            let due = m.totalFee - m.paidFee;
+            if(due > 0) {
+                alertCount++;
+                alertsFeed.innerHTML += `
+                    <div class="p-3 bg-rose-500/5 border border-rose-200 rounded-xl flex justify-between items-start hover:bg-rose-500/10 transition">
+                        <div><p class="font-bold text-stone-800">${m.name}</p><p class="text-[10px] text-stone-500 mt-0.5">Ph: ${m.phone}</p></div>
+                        <span class="text-rose-700 font-extrabold bg-rose-500/10 px-2 py-0.5 rounded border border-rose-200 text-[10px]">Rs. ${due.toLocaleString()} Due</span>
+                    </div>`;
+            }
+        });
+        document.getElementById('dashboard-alert-count').innerText = alertCount;
+
+        let branchTbody = document.getElementById('dashboard-branch-tbody');
+        branchTbody.innerHTML = "";
+        branches.forEach(b => {
+            let bRooms = rooms.filter(r => r.branchId === b.id);
+            let bBeds = beds.filter(bed => bRooms.some(r => r.id === bed.roomId));
+            let occupiedBeds = bBeds.filter(bed => bed.memberId !== null);
+            let totalDues = members.filter(m => occupiedBeds.some(ob => ob.memberId === m.id)).reduce((acc, curr) => acc + (curr.totalFee - curr.paidFee), 0);
+            branchTbody.innerHTML += `
+                <tr class="hover:bg-stone-100 transition">
+                    <td class="p-4 pl-6 text-stone-900 font-bold">${b.name}</td>
+                    <td class="p-4 text-stone-500">${bRooms.length} Units</td>
+                    <td class="p-4 text-stone-500">${bBeds.length} Slots</td>
+                    <td class="p-4 text-rose-600 font-semibold">${occupiedBeds.length} Occupied</td>
+                    <td class="p-4 text-stone-500">${occupiedBeds.length} Inhabitants</td>
+                    <td class="p-4 pr-6 text-right text-rose-600 font-extrabold text-sm">Rs. ${totalDues.toLocaleString()}</td>
+                </tr>`;
+        });
+    }
+
+    function renderBranchesTab() {
+        let displayList = document.getElementById('branch-display-list');
+        if(!displayList) return;
+        displayList.innerHTML = "";
+        branches.forEach(b => {
+            let bRooms = rooms.filter(r => r.branchId === b.id).map(r => r.roomNumber).join(', ') || 'No assigned units';
+            displayList.innerHTML += `
+                <div class="p-4 bg-white border border-stone-300 rounded-xl flex justify-between items-center">
+                    <div>
+                        <h4 class="font-bold text-stone-900 text-sm">${b.name}</h4>
+                        <p class="text-stone-500 text-[11px] mt-1">Rooms: <span class="text-stone-700 font-medium">${bRooms}</span></p>
+                    </div>
+                    <button onclick="handleDeleteBranch('${b.id}')" class="text-stone-400 hover:text-rose-600 p-1.5 rounded-lg transition"><i data-lucide="trash-2" class="w-4 h-4 inline-block"></i></button>
+                </div>`;
+        });
+        let selectRoomBranch = document.getElementById('select-room-branch');
+        if(selectRoomBranch) selectRoomBranch.innerHTML = branches.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+    }
+
+    function renderRoomsTab() {
+        let displayList = document.getElementById('room-display-list');
+        if(!displayList) return;
+        displayList.innerHTML = "";
+        rooms.forEach(r => {
+            let b = branches.find(br => br.id === r.branchId);
+            let rBeds = beds.filter(bed => bed.roomId === r.id).map(bed => bed.label).join(', ') || 'No layouts assigned';
+            displayList.innerHTML += `
+                <div class="p-4 bg-white border border-stone-300 rounded-xl flex justify-between items-center">
+                    <div>
+                        <span class="bg-indigo-500/10 text-indigo-700 px-2 py-0.5 font-bold rounded-lg text-[9px] uppercase border border-indigo-500/20">${b ? b.name : 'Unknown'}</span>
+                        <h4 class="font-bold text-stone-900 text-sm mt-1.5">${r.roomNumber}</h4>
+                        <p class="text-stone-500 text-[11px] mt-1">Beds: <span class="text-stone-700 font-medium">${rBeds}</span></p>
+                    </div>
+                    <button onclick="handleDeleteRoom('${r.id}')" class="text-stone-400 hover:text-rose-600 p-1.5 rounded-lg transition"><i data-lucide="trash-2" class="w-4 h-4 inline-block"></i></button>
+                </div>`;
+        });
+        let selectBedRoom = document.getElementById('select-bed-room');
+        if(selectBedRoom) selectBedRoom.innerHTML = rooms.map(r => `<option value="${r.id}">${r.roomNumber}</option>`).join('');
+    }
+
+    function renderBedsTab() {
+        let displayList = document.getElementById('bed-display-list');
+        if(!displayList) return;
+        displayList.innerHTML = "";
+        let targetedBeds = beds;
+        if(activeBedFilter === 'occupied') targetedBeds = beds.filter(b => b.memberId !== null);
+        if(activeBedFilter === 'vacant') targetedBeds = beds.filter(b => b.memberId === null);
+        targetedBeds.forEach(bed => {
+            let r = rooms.find(room => room.id === bed.roomId);
+            let currentOccupant = bed.memberId ? members.find(m => m.id === bed.memberId) : null;
+            displayList.innerHTML += `
+                <div class="p-4 bg-white border border-stone-300 rounded-2xl flex justify-between items-center relative overflow-hidden shadow-sm">
+                    <div class="absolute top-0 right-0 h-full w-1 ${bed.memberId ? 'bg-rose-500' : 'bg-emerald-500'}"></div>
+                    <div>
+                        <span class="text-stone-400 text-[9px] block uppercase font-bold tracking-wider">${r ? r.roomNumber : 'Unknown Room'}</span>
+                        <h4 class="font-bold text-stone-900 text-sm mt-1">${bed.label} <span class="text-xs font-medium text-stone-500">(${bed.type})</span></h4>
+                        <p class="text-[11px] mt-2 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full ${bed.memberId ? 'bg-rose-500' : 'bg-emerald-500'}"></span>
+                            ${bed.memberId ? `Occupant: <span class="text-rose-800 font-semibold">${currentOccupant ? currentOccupant.name : 'Unknown'}</span>` : '<span class="text-emerald-600 font-semibold">Vacant Space Slot</span>'}
+                        </p>
+                    </div>
+                    <button onclick="handleDeleteBed('${bed.id}')" class="text-stone-400 hover:text-rose-600 p-1.5 rounded-lg transition"><i data-lucide="trash-2" class="w-4 h-4 inline-block"></i></button>
+                </div>`;
+        });
+        activeBedFilter = 'all';
+    }
+
+    function renderExpensesTab() {
+        let tbody = document.getElementById('expense-display-tbody');
+        if(!tbody) return;
+        tbody.innerHTML = "";
+        let netCost = 0;
+        expenses.forEach(e => {
+            netCost += e.cost;
+            tbody.innerHTML += `
+                <tr class="hover:bg-stone-50 transition text-xs">
+                    <td class="p-3.5 pl-4 text-stone-900 font-semibold">${e.name}</td>
+                    <td class="p-3.5 text-stone-700 font-medium">Rs. ${e.cost.toLocaleString()}</td>
+                    <td class="p-3.5 pr-4 text-right">
+                        <button onclick="handleDeleteExpense('${e.id}')" class="text-stone-400 hover:text-rose-600 p-1.5 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4 inline-block"></i></button>
+                    </td>
+                </tr>`;
+        });
+        document.getElementById('expense-total-counter').innerText = `Rs. ${netCost.toLocaleString()}`;
+    }
+
+    function renderMembersAndPaymentsTab() {
+        let billMemberSelect = document.getElementById('bill-member-select');
+        if(billMemberSelect) billMemberSelect.innerHTML = `<option value="">-- Choose Profile --</option>` + members.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+        let billBedSelect = document.getElementById('bill-bed-select');
+        if(billBedSelect) billBedSelect.innerHTML = `<option value="">-- Select Bed --</option>` + beds.map(b => `<option value="${b.id}">${b.label} ${b.memberId ? '(Occupied)' : '(Vacant)'}</option>`).join('');
+        let masterTbody = document.getElementById('payments-master-tbody');
+        if(!masterTbody) return;
+        masterTbody.innerHTML = "";
+        let targetMembers = activeMemberFilter === 'dues' ? members.filter(m => (m.totalFee - m.paidFee) > 0) : members;
+        targetMembers.forEach(m => {
+            let assignedBed = beds.find(b => b.memberId === m.id);
+            let assignedRoom = assignedBed ? rooms.find(r => r.id === assignedBed.roomId) : null;
+            let locationString = assignedRoom ? `${assignedRoom.roomNumber} [${assignedBed.label}]` : '<span class="text-stone-400 italic font-normal">No structure linked</span>';
+            let due = m.totalFee - m.paidFee;
+            masterTbody.innerHTML += `
+                <tr class="hover:bg-stone-50 transition text-stone-700 text-xs">
+                    <td class="p-4 pl-6">
+                        <p class="font-bold text-stone-900 text-sm">${m.name}</p>
+                        <p class="text-[10px] text-stone-500 mt-0.5">Ph: ${m.phone} | Addr: ${m.address}</p>
+                    </td>
+                    <td class="p-4">${locationString}</td>
+                    <td class="p-4">
+                        <div class="space-y-0.5">
+                            <p class="text-stone-500">Total: <span class="text-stone-800 font-semibold">Rs. ${m.totalFee.toLocaleString()}</span></p>
+                            <p class="text-emerald-700">Paid: Rs. ${m.paidFee.toLocaleString()}</p>
+                            <p class="${due > 0 ? 'text-rose-600 font-bold' : 'text-stone-500'}">Arrears: Rs. ${due.toLocaleString()}</p>
+                        </div>
+                    </td>
+                    <td class="p-4 pr-6 text-right">
+                        <button onclick="handleEditMemberProfileInitiator('${m.id}')" class="text-indigo-600 border border-indigo-300 hover:bg-indigo-50 px-2.5 py-1.5 rounded-xl font-bold transition">Modify</button>
+                    </td>
+                </tr>`;
+        });
+    }
+
+    function renderUnifiedMasterReport() {
+        let mTbody = document.getElementById('report-master-tbody');
+        if(!mTbody) return;
+        mTbody.innerHTML = "";
+        members.forEach(m => {
+            let assignedBed = beds.find(b => b.memberId === m.id);
+            let assignedRoom = assignedBed ? rooms.find(r => r.id === assignedBed.roomId) : null;
+            let locationString = assignedRoom ? `${assignedRoom.roomNumber} (${assignedBed.label})` : 'Unassigned';
+            let due = m.totalFee - m.paidFee;
+            mTbody.innerHTML += `
+                <tr class="text-xs text-stone-700">
+                    <td class="p-4 pl-4"><span class="font-bold text-stone-900 block">${m.name}</span><span class="text-[10px] text-stone-500">Ph: ${m.phone}</span></td>
+                    <td class="p-4 font-semibold text-indigo-600">${locationString}</td>
+                    <td class="p-4 pr-4 text-right">
+                        <p class="text-emerald-700 font-semibold">Paid: Rs. ${m.paidFee.toLocaleString()}</p>
+                        <p class="text-rose-600 font-bold">Arrears: Rs. ${due.toLocaleString()}</p>
+                    </td>
+                </tr>`;
+        });
+    }
+
+    // ==========================================
+    //  CRUD HANDLERS — SUPABASE CONNECTED
+    // ==========================================
+    async function handleAddBranch(e) {
+        e.preventDefault();
+        let nameInput = document.getElementById('input-branch-name');
+        let newId = 'b_' + Date.now();
+        try {
+            await sbPost('branches', { id: newId, name: nameInput.value });
+            nameInput.value = "";
+            showToast('Branch saved!');
+            await loadAllData();
+        } catch(err) { showToast('Error: ' + err.message, 'error'); }
+    }
+
+    async function handleDeleteBranch(id) {
+        if(!confirm('Delete this branch? All its rooms and beds will also be deleted.')) return;
+        try {
+            await sbDelete('branches', id);
+            showToast('Branch deleted.');
+            await loadAllData();
+        } catch(err) { showToast('Error: ' + err.message, 'error'); }
+    }
+
+    async function handleAddRoom(e) {
+        e.preventDefault();
+        let branchSelect = document.getElementById('select-room-branch');
+        let roomInput = document.getElementById('input-room-number');
+        let newId = 'r_' + Date.now();
+        try {
+            await sbPost('rooms', { id: newId, branch_id: branchSelect.value, room_number: roomInput.value });
+            roomInput.value = "";
+            showToast('Room saved!');
+            await loadAllData();
+        } catch(err) { showToast('Error: ' + err.message, 'error'); }
+    }
+
+    async function handleDeleteRoom(id) {
+        if(!confirm('Delete this room?')) return;
+        try {
+            await sbDelete('rooms', id);
+            showToast('Room deleted.');
+            await loadAllData();
+        } catch(err) { showToast('Error: ' + err.message, 'error'); }
+    }
+
+    async function handleAddBed(e) {
+        e.preventDefault();
+        let roomSelect = document.getElementById('select-bed-room');
+        let typeSelect = document.getElementById('select-bed-type');
+        let labelInput = document.getElementById('input-bed-label');
+        let newId = 'bed_' + Date.now();
+        try {
+            await sbPost('beds', { id: newId, room_id: roomSelect.value, type: typeSelect.value, label: labelInput.value, member_id: null });
+            labelInput.value = "";
+            showToast('Bed added!');
+            await loadAllData();
+        } catch(err) { showToast('Error: ' + err.message, 'error'); }
+    }
+
+    async function handleDeleteBed(id) {
+        if(!confirm('Delete this bed?')) return;
+        try {
+            await sbDelete('beds', id);
+            showToast('Bed deleted.');
+            await loadAllData();
+        } catch(err) { showToast('Error: ' + err.message, 'error'); }
+    }
+
+    async function handleANewExpense(e) {
+        e.preventDefault();
+        let nameInput = document.getElementById('input-expense-name');
+        let costInput = document.getElementById('input-expense-cost');
+        let newId = 'exp_' + Date.now();
+        try {
+            await sbPost('expenses', { id: newId, name: nameInput.value, cost: parseFloat(costInput.value) || 0 });
+            nameInput.value = ""; costInput.value = "";
+            showToast('Expense recorded!');
+            await loadAllData();
+        } catch(err) { showToast('Error: ' + err.message, 'error'); }
+    }
+
+    async function handleDeleteExpense(id) {
+        try {
+            await sbDelete('expenses', id);
+            showToast('Expense removed.');
+            await loadAllData();
+        } catch(err) { showToast('Error: ' + err.message, 'error'); }
+    }
+
+    async function handleSaveMemberProfile(e) {
+        e.preventDefault();
+        let hiddenId = document.getElementById('reg-member-id-hidden').value;
+        let name = document.getElementById('reg-name').value;
+        let phone = document.getElementById('reg-phone').value;
+        let address = document.getElementById('reg-address').value;
+        try {
+            if(hiddenId) {
+                await sbPatch('members', hiddenId, { name, phone, address });
+                showToast('Profile updated!');
+            } else {
+                let newId = 'm_' + Date.now();
+                await sbPost('members', { id: newId, name, phone, address, total_fee: 0, paid_fee: 0 });
+                showToast('Member added!');
+            }
+            document.getElementById('reg-member-id-hidden').value = "";
+            e.target.reset();
+            await loadAllData();
+        } catch(err) { showToast('Error: ' + err.message, 'error'); }
+    }
+
+    function handleEditMemberProfileInitiator(id) {
+        let m = members.find(mem => mem.id === id);
+        if(!m) return;
+        document.getElementById('reg-member-id-hidden').value = m.id;
+        document.getElementById('reg-name').value = m.name;
+        document.getElementById('reg-phone').value = m.phone;
+        document.getElementById('reg-address').value = m.address;
+        switchTab('payments');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function handleBillingSelectorChanged(memberId) {
+        if(!memberId) return;
+        let m = members.find(mem => mem.id === memberId);
+        if(!m) return;
+        document.getElementById('bill-total').value = m.totalFee || "";
+        document.getElementById('bill-paid').value = m.paidFee || "";
+        let assignedBed = beds.find(b => b.memberId === m.id);
+        document.getElementById('bill-bed-select').value = assignedBed ? assignedBed.id : "";
+    }
+
+    async function handleAssignBilling(e) {
+        e.preventDefault();
+        let memberId = document.getElementById('bill-member-select').value;
+        let bedId = document.getElementById('bill-bed-select').value;
+        let total = parseFloat(document.getElementById('bill-total').value) || 0;
+        let paid = parseFloat(document.getElementById('bill-paid').value) || 0;
+        try {
+            // Update member fees
+            await sbPatch('members', memberId, { total_fee: total, paid_fee: paid });
+            // Unassign old bed
+            let oldBed = beds.find(b => b.memberId === memberId);
+            if(oldBed) await sbPatch('beds', oldBed.id, { member_id: null });
+            // Assign new bed
+            if(bedId) await sbPatch('beds', bedId, { member_id: memberId });
+            showToast('Ledger updated!');
+            e.target.reset();
+            await loadAllData();
+        } catch(err) { showToast('Error: ' + err.message, 'error'); }
+    }
+
+    // ==========================================
+    //  CHARTS
+    // ==========================================
+    function initChartsOverview() {
+        const ctxBar = document.getElementById('barChartOccupancyOverview').getContext('2d');
+        charts.bar = new Chart(ctxBar, {
+            type: 'bar',
+            data: {
+                labels: ['Branches', 'Rooms', 'Beds'],
+                datasets: [
+                    { label: 'Occupied', data: [0,0,0], backgroundColor: '#f43f5e', borderRadius: 6 },
+                    { label: 'Vacant', data: [0,0,0], backgroundColor: '#10b981', borderRadius: 6 }
+                ]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: 'rgba(161,152,130,0.15)' } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+        const ctxDonut = document.getElementById('donutChartPayments').getContext('2d');
+        charts.donut = new Chart(ctxDonut, {
+            type: 'doughnut',
+            data: {
+                labels: ['Settled Gains', 'Arrears Deficit'],
+                datasets: [{ data: [0,0], backgroundColor: ['#6366f1','#f43f5e'], borderWidth: 0 }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, cutout: '78%' }
+        });
+        updateOccupancyChartData();
+        updateDonutChartData();
+    }
+
+    function updateOccupancyChartData() {
+        let occupiedBeds = beds.filter(b => b.memberId !== null).length;
+        let vacantBeds = beds.length - occupiedBeds;
+        charts.bar.data.datasets[0].data = [branches.length, rooms.length, occupiedBeds];
+        charts.bar.data.datasets[1].data = [0, 0, vacantBeds];
+        charts.bar.update();
+    }
+
+    function updateDonutChartData() {
+        let settled = members.reduce((acc, curr) => acc + curr.paidFee, 0);
+        let arrears = members.reduce((acc, curr) => acc + (curr.totalFee - curr.paidFee), 0);
+        charts.donut.data.datasets[0].data = [settled, arrears];
+        charts.donut.update();
+        document.getElementById('chart-legend-box').innerHTML = `
+            <div class="flex justify-between items-center text-stone-600 p-2 bg-white/40 rounded-xl border border-stone-300">
+                <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span> Total Settled Funds</span>
+                <span class="font-bold text-stone-900">Rs. ${settled.toLocaleString()}</span>
+            </div>
+            <div class="flex justify-between items-center text-stone-600 p-2 bg-white/40 rounded-xl border border-stone-300">
+                <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Arrears Deficit</span>
+                <span class="font-bold text-rose-600">Rs. ${arrears.toLocaleString()}</span>
+            </div>`;
+    }
+
+    // ==========================================
+    //  INIT
+    // ==========================================
+    window.onload = async function() {
+        initChartsOverview();
+        await loadAllData();
+    };
+</script>
+</body>
+</html>
